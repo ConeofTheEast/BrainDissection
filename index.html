@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Virtual sheep brain dissection: find each structure, label the cut surface, and answer structure-function questions.">
+<title>Virtual Sheep Brain Dissection</title>
+<meta name="claude:search" content="An interactive virtual sheep brain dissection lab for biology students. Students click structures on drawn top, side, underside and cut-surface views of a sheep brain, label pins, and answer structure-function questions. Work can be saved as a code and loaded again, and the code can be emailed to a teacher. Similar to a digital lab packet or anatomy labeling activity.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: a lab station for juniors, calm and clear
+   IDEA a dissection tray: the specimen sits in a dark wax pan, the lab packet sits beside it
+   PICTURE the tray with a drawn sheep brain (top, side, underside, cut surface) students click to find structures
+   COLOUR white ground, slate tray, specimen tans, nitrile-glove blue for actions, green found, red miss
+   TYPE Archivo 800 + Atkinson Hyperlegible
+   LAYOUT laptop: tray left 3/5, packet panel right; phone: title, tray, panel */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#12171b);--ink:light-dark(#1b2329,#e9eef1);--soft:light-dark(#5b6670,#a6b1b9);--line:light-dark(#dde3e7,#2c363d);--panel:light-dark(#f4f6f8,#1a2126);--glove:light-dark(#3d55d1,#8ea0ff);--gloveInk:light-dark(#ffffff,#0f1530);--ok:light-dark(#2b8a3e,#69db7c);--bad:light-dark(#c92a2a,#ff8787);--tray:#25323b;--tray2:#1c262d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Atkinson Hyperlegible",Verdana,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(18px,3vw,36px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+header .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:end;justify-content:space-between}
+h1{font:800 clamp(30px,4vw,46px)/1.05 Archivo,Verdana,sans-serif;letter-spacing:-.02em;margin:0}
+.sub{color:var(--soft);margin:6px 0 0}
+.who label{display:block;font-weight:700;font-size:14px;margin-bottom:4px}
+input[type=text],textarea,select{font:16px "Atkinson Hyperlegible",Verdana,sans-serif;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:8px;padding:10px 12px}
+input[type=text]{width:min(300px,100%)}
+input:focus,textarea:focus,select:focus,button:focus-visible,.part:focus-visible{outline:3px solid var(--glove);outline-offset:2px}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+nav button{font:700 14px "Atkinson Hyperlegible",Verdana,sans-serif;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer}
+nav button[aria-current=step]{background:var(--glove);border-color:var(--glove);color:var(--gloveInk)}
+nav button.done::before{content:"\2713  ";color:var(--ok)}
+nav button[aria-current=step].done::before{color:inherit}
+nav button:disabled{opacity:.45;cursor:not-allowed}
+main .wrap{display:grid;gap:24px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){main .wrap{grid-template-columns:minmax(0,3fr) minmax(0,2fr);align-items:start}.trayCol{position:sticky;top:12px}}
+.tray{background:var(--tray);border-radius:18px;padding:clamp(8px,1.6vw,18px);box-shadow:inset 0 0 0 6px var(--tray2)}
+.pan{position:relative;aspect-ratio:800/460;border-radius:10px;background:radial-gradient(120% 90% at 40% 35%,#33434e,#1f2a31)}
+.pan svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.trayFoot{display:flex;justify-content:space-between;gap:12px;color:#c5d0d7;font-size:14px;padding:10px 4px 0;flex-wrap:wrap}
+.part{cursor:pointer;transition:filter .15s}
+.part:hover{filter:brightness(1.08) drop-shadow(0 0 3px #fff)}
+.flash-ok{animation:ok .6s}.flash-bad{animation:bad .5s}
+@keyframes ok{50%{filter:drop-shadow(0 0 8px #69db7c) brightness(1.15)}}
+@keyframes bad{50%{filter:drop-shadow(0 0 8px #ff6b6b) brightness(.9)}}
+@media(prefers-reduced-motion:reduce){.flash-ok,.flash-bad{animation:none}.part{transition:none}}
+.lbl{font:700 var(--fs,14px) "Atkinson Hyperlegible",Verdana,sans-serif;fill:#fff;paint-order:stroke;stroke:#1f2a31;stroke-width:4px;pointer-events:none}
+.small .lbl{display:none}
+.panel{background:var(--panel);border-radius:16px;padding:clamp(16px,2.4vw,26px)}
+.panel h2{font:800 clamp(24px,2.6vw,30px)/1.1 Archivo,Verdana,sans-serif;letter-spacing:-.01em;margin:0 0 8px}
+.kicker{font-weight:700;color:var(--glove);margin:0 0 4px}
+.prompt{background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:14px 16px;margin:16px 0}
+.prompt .find{font:800 22px/1.2 Archivo,Verdana,sans-serif;margin:0}
+.prompt .hint{color:var(--soft);margin:6px 0 0}
+.fb{min-height:1.5em;font-weight:700;margin:8px 0 0}
+.fb.ok{color:var(--ok)}.fb.bad{color:var(--bad)}
+.fn{margin:10px 0 0;padding-top:10px;border-top:1px solid var(--line)}
+.btn{font:700 16px "Atkinson Hyperlegible",Verdana,sans-serif;background:var(--glove);color:var(--gloveInk);border:0;border-radius:10px;padding:12px 18px;min-height:44px;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--glove);border:1.5px solid var(--glove)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+.checks{list-style:none;padding:0;margin:16px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(10.5em,1fr));gap:4px 14px}
+.checks li{display:flex;gap:8px;align-items:baseline;font-size:15px}
+.checks li::before{content:"";flex:none;width:14px;height:14px;border:1.5px solid var(--soft);border-radius:3px;transform:translateY(2px)}
+.checks li.got::before{background:var(--ok);border-color:var(--ok)}
+.checks li.got{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+.q{margin:16px 0 0}.q label{font-weight:700;display:block;margin-bottom:6px}
+textarea{width:100%;min-height:92px;resize:vertical}
+.slider{width:100%;accent-color:var(--glove);height:44px}
+.pins{display:grid;grid-template-columns:repeat(auto-fill,minmax(14em,1fr));gap:10px;margin-top:14px}
+.pins label{display:flex;gap:8px;align-items:center;font-weight:700}
+.pins select{flex:1}
+.pins .mark{width:1.2em;text-align:center}
+.summary{white-space:pre-wrap;background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:14px;font-size:15px;max-height:420px;overflow:auto}
+.note{font-size:14px;color:var(--soft)}
+.save{margin-top:14px;border:1.5px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--panel)}
+.save summary{font-weight:700;cursor:pointer;min-height:28px}
+.save p{margin:8px 0}
+.code{width:100%;min-height:64px;font:14px/1.4 ui-monospace,Menlo,Consolas,monospace;word-break:break-all;overflow-wrap:anywhere}
+.steps{margin:10px 0 0;padding-left:1.4em}.steps li{margin:4px 0}
+.mail{display:inline-flex;align-items:center;text-decoration:none}
+</style>
+
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <div><h1>Virtual Sheep Brain Dissection</h1><p class="sub">Work through each part in order. Find every structure on the specimen, then answer the questions.</p></div>
+  <div class="who"><label for="name">Your name</label><input type="text" id="name" autocomplete="name" placeholder="First and last name"></div>
+</div><div class="wrap"><nav id="nav" aria-label="Lab parts"></nav>
+<details class="save" id="saveBox"><summary>Save or load your work with a code</summary>
+<p>A save code holds all of your progress and answers. Copy it to keep working later on any computer, or to turn in your work.</p>
+<div class="row" style="margin-top:6px"><button class="btn" type="button" id="mkCode">Make my save code</button><button class="btn ghost" type="button" id="cpCode" disabled>Copy code</button><span class="fb" id="mkMsg"></span></div>
+<textarea class="code" id="codeOut" readonly aria-label="Your save code" placeholder="Your code will appear here." style="margin-top:10px"></textarea>
+<label for="codeIn" style="font-weight:700;display:block;margin-top:12px">Have a code? Paste it here to load the work</label>
+<textarea class="code" id="codeIn" placeholder="BRAIN-…"></textarea>
+<div class="row" style="margin-top:8px"><button class="btn ghost" type="button" id="ldCode">Load this code</button><span class="fb" id="ldMsg" role="status"></span></div>
+<p class="note">Teachers: paste a student’s code and click Load to see their finished work on the Submit page. Loading a code replaces the work saved on this device.</p>
+</details></div></header>
+
+<main class="band" style="padding-top:0"><div class="wrap">
+  <div class="trayCol"><div class="tray"><div class="pan" id="pan"><svg id="svg" viewBox="0 0 800 460" role="img" aria-label="Sheep brain specimen"></svg></div>
+  <div class="trayFoot"><span id="viewName"></span><span id="orient"></span></div></div></div>
+  <section class="panel" id="panel" aria-live="polite"></section>
+</div></main>
+
+<script>
+{
+const C={gm:'#c9976c',gm2:'#c2905f',gm3:'#cfa077',sul:'#8e5c3b',wm:'#f0dcc0',stem:'#d8aa7f',cb:'#bb8558',vent:'#4e3125',nerve:'#ecc9a2',dura:'#ebe6dd'};
+const P={
+ right_hemi:['Right cerebral hemisphere','The right half of the cerebrum. From above, with the front pointing left, the sheep’s right side is at the top.'],
+ left_hemi:['Left cerebral hemisphere','The left half of the cerebrum.'],
+ long_fissure:['Longitudinal fissure','The deep groove that separates the right and left hemispheres of the cerebrum.'],
+ trans_fissure:['Transverse fissure','The deep groove that separates the cerebrum from the cerebellum.'],
+ cerebellum:['Cerebellum','Its name means “little brain.” It is not part of the cerebrum but is its own part of the brain. It is responsible for muscle memory (like remembering how to ride a bike) and muscle coordination.'],
+ spinal_cord:['Spinal cord','Carries impulses between the brain and the rest of the body. It attaches to the brain at the brain stem.'],
+ frontal:['Frontal lobe','The most anterior lobe of the cerebrum. It handles executive functioning (planning, organizing), personality, decision making, and emotional control. When the frontal lobe is damaged, a person’s personality can dramatically change.'],
+ parietal:['Parietal lobe','The most superior lobe of the cerebrum. It interprets sensory input from the senses and handles spatial awareness, the ability to make sense of objects in 3D.'],
+ occipital:['Occipital lobe','The most posterior lobe of the cerebrum. It receives and interprets visual information from the optic nerves and optic chiasm.'],
+ temporal:['Temporal lobe','Found on the sides of the cerebrum. It receives and interprets auditory and olfactory (smell) information and is heavily involved in forming memories.'],
+ sulci:['Sulci','The sunken grooves between the folds of the cerebrum.'],
+ gyri:['Gyri','The raised folds of the cerebrum. Folding packs more gray matter into a small skull.'],
+ olf:['Olfactory bulb','Processes olfactory (smell) information. A sheep’s olfactory bulbs are nearly three times the size of a human’s because sheep rely on their sense of smell. A lost lamb can smell its way back to its mother.'],
+ optic_nerve:['Optic nerve','Each optic nerve carries impulses from one eye to the brain.'],
+ chiasm:['Optic chiasm','The point where the two optic nerves cross. About half of the fibers from each eye cross to the opposite side here. As a result, the left occipital lobe processes what you see on your right side, and the right occipital lobe processes what you see on your left side.'],
+ pituitary:['Pituitary gland','A small gland that hangs below the brain. It releases hormones that control many other glands, and the hypothalamus controls it.'],
+ infund:['Infundibulum','The thin stalk of blood vessels and nerves that connects the pituitary gland to the brain.'],
+ midbrain:['Midbrain','The most proximal part of the brain stem. It controls auditory and visual reflexes, like turning your head toward a balloon when it pops.'],
+ pons:['Pons','The middle part of the brain stem, which forms a bump. “Pons” is Latin for “bridge.” It sends impulses between the cerebrum and cerebellum so we can coordinate our movements.'],
+ medulla:['Medulla oblongata','The most distal part of the brain stem. It regulates heart rate, breathing rate, and blood vessel dilation and constriction.'],
+ brainstem:['Brain stem','Connects the brain to the spinal cord. You will find its 3 parts on the underside and on the cut surface.'],
+ cc:['Corpus callosum','A band of white matter that connects the left and right hemispheres of the cerebrum so they can communicate.'],
+ vent:['Lateral ventricle','One of the brain’s four ventricles, the spaces that store cerebrospinal fluid.'],
+ dien:['Diencephalon','Also called the interbrain. It sits deep in the brain below the corpus callosum and includes the thalamus, hypothalamus, and pineal gland.'],
+ pineal:['Pineal gland','A small gland posterior and superior on the diencephalon. It releases melatonin when it is dark, a hormone that helps you sleep.'],
+ thal:['Thalamus','Sorts data coming into the cerebrum and sends it to the right part, like an operator directing a phone call.'],
+ hypo:['Hypothalamus','Below the thalamus. It maintains homeostasis (like body temperature) and controls the pituitary gland.'],
+ gray:['Gray matter','Forms the outside of the brain and is made of neuron cell bodies.'],
+ white:['White matter','Forms the inside of the brain and is made of myelinated axons. Myelin is a lipid, which makes it look white.'],
+ arbor:['Arbor vitae','“Tree of life.” The branching white and gray matter inside the cerebellum. It carries sensory and motor information in and out of the cerebellum.']
+};
+const nm=id=>P[id][0];
+// ---------- drawings ----------
+const part=(id,d,extra='')=>`<path class="part" data-id="${id}" tabindex="0" role="button" aria-label="${nm(id)}" d="${d}" ${extra}/>`;
+const hitLine=(id,d,col,w)=>`<g class="part" data-id="${id}" tabindex="0" role="button" aria-label="${nm(id)}"><path d="${d}" stroke="${col}" stroke-width="${w}" fill="none" stroke-linecap="round"/><path d="${d}" stroke="transparent" stroke-width="22" fill="none"/></g>`;
+const HEMI='M515,226 C525,140 470,78 370,70 C260,62 160,82 105,120 C70,145 58,190 64,226 Z';
+const SUP_SUL=['M110,150 C170,120 230,135 300,118 S420,110 480,140','M100,195 C160,175 220,190 290,170 S410,165 500,190','M160,100 C200,110 240,95 280,100','M330,95 C370,92 420,96 460,115','M140,212 C200,204 260,210 320,203 S430,206 500,211'];
+const sul=(arr,w=3)=>arr.map(d=>`<path d="${d}" stroke="${C.sul}" stroke-width="${w}" fill="none" stroke-linecap="round" opacity=".75" pointer-events="none"/>`).join('');
+const CB_TOP='M528,150 C600,134 655,170 660,228 L536,228 C546,200 544,172 528,150 Z';
+function supView(gap=0,withDura=false,dura=[]){
+  const flip='matrix(1,0,0,-1,0,460)';
+  const half=(hemi,cb,flipIt)=>`<g ${flipIt?`transform="${flip}"`:''}>${part(hemi,HEMI,`fill="${C.gm}"`)}${sul(SUP_SUL)}${part('cerebellum',CB_TOP,`fill="${C.cb}"`)}${sul(['M560,150 C566,180 566,205 562,226','M590,148 C600,180 600,205 597,226','M620,160 C630,185 630,208 628,226'],2.5)}${part('spinal_cord','M660,214 L790,220 L790,230 L660,230 Z',`fill="${C.stem}"`)}</g>`;
+  let s=`<g transform="translate(0,${-gap})">${half('right_hemi',0,false)}</g><g transform="translate(0,${gap})">${half('left_hemi',0,true)}</g>`;
+  s+=`<path d="M40,214 C30,222 30,238 40,246 L66,240 L66,220 Z" fill="${C.nerve}" pointer-events="none"/>`;
+  if(gap<2){s+=hitLine('long_fissure','M70,230 L512,230','#5a3826',5)}
+  s+=hitLine('trans_fissure',`M524,${132-gap} C544,180 544,280 524,${328+gap}`,'#5a3826',5);
+  if(withDura){const ds=[['dura0',HEMI,''],['dura1',HEMI,`transform="${flip}"`],['dura2','M524,145 C600,128 664,170 666,230 C664,290 600,332 524,315 C545,270 545,190 524,145 Z','']];
+    s+=ds.filter((x,i)=>!dura.includes(i)).map((x,i)=>`<path class="part dura" data-dura="${x[0].slice(4)}" tabindex="0" role="button" aria-label="Dura mater, click to peel" d="${x[1]}" ${x[2]} fill="${C.dura}" fill-opacity=".9" stroke="#fff" stroke-opacity=".6" stroke-width="3"/>`).join('');}
+  return s;
+}
+const LAT_OUT='M70,250 C55,190 90,120 170,95 C260,65 380,70 450,105 C500,130 520,175 515,215 C510,250 490,270 470,282 C430,302 380,330 320,336 C260,341 220,326 200,302 C170,302 120,301 95,287 C80,277 72,263 70,250 Z';
+function latView(){
+  const lobes={frontal:'0,0 250,0 266,228 200,300 200,460 0,460',parietal:'250,0 390,0 405,228 266,228',occipital:'390,0 800,0 800,460 440,460 420,300 405,228',temporal:'266,228 405,228 420,300 440,460 200,460 200,300'};
+  const tone={frontal:C.gm,parietal:C.gm3,occipital:C.gm2,temporal:C.gm3};
+  let s=`<defs><clipPath id="latc"><path d="${LAT_OUT}"/></clipPath><clipPath id="zoom"><circle cx="690" cy="100" r="78"/></clipPath></defs>`;
+  s+=`<g class="part" data-id="brainstem" tabindex="0" role="button" aria-label="Brain stem"><path d="M290,322 C340,360 420,372 520,380 L790,384 L790,410 L520,408 C410,402 330,392 285,350 Z" fill="${C.stem}"/><ellipse cx="350" cy="362" rx="44" ry="28" fill="${C.stem}" stroke="#a87650" stroke-width="2"/></g>`;
+  s+=`<g clip-path="url(#latc)">`+Object.keys(lobes).map(k=>`<polygon class="part" data-id="${k}" tabindex="0" role="button" aria-label="${nm(k)}" points="${lobes[k]}" fill="${tone[k]}"/>`).join('')+sul(['M120,150 C160,130 210,140 250,120','M110,210 C160,190 220,200 260,180','M290,110 C330,100 370,105 410,120','M300,165 C340,152 380,162 430,150','M440,170 C470,180 490,200 500,225','M240,272 C290,262 330,268 380,258','M262,306 C300,300 350,305 400,292','M200,300 C230,270 260,240 300,222'])+`<path d="M250,0 L266,228 M390,0 L405,228 L420,300" stroke="#fff" stroke-opacity=".55" stroke-width="2" stroke-dasharray="5 6" fill="none" pointer-events="none"/></g>`;
+  s+=`<path d="${LAT_OUT}" fill="none" stroke="#9a6a46" stroke-width="2" pointer-events="none"/>`;
+  s+=part('olf','M42,292 C40,278 58,270 80,276 C98,282 104,296 92,304 C76,312 46,306 42,292 Z',`fill="${C.nerve}"`);
+  s+=part('cerebellum','M470,240 C520,215 590,230 610,280 C625,330 590,370 540,372 C500,374 470,350 460,320 C455,290 455,262 470,240 Z',`fill="${C.cb}"`)+sul(['M480,262 C520,248 570,252 600,282','M470,292 C515,282 575,290 612,312','M474,322 C515,316 565,326 598,346'],2.5);
+  s+=`<path d="M330,128 L612,104" stroke="#fff" stroke-width="2" stroke-dasharray="4 5" pointer-events="none"/><circle cx="330" cy="128" r="6" fill="none" stroke="#fff" stroke-width="2" pointer-events="none"/>`;
+  s+=`<g clip-path="url(#zoom)"><rect x="600" y="10" width="190" height="190" fill="${C.wm}"/><path d="M600,130 L780,130 L780,150 L600,150 Z" fill="${C.gm}"/>`;
+  s+=`<path class="part" data-id="gyri" tabindex="0" role="button" aria-label="Gyri" fill="${C.gm3}" stroke="#9a6a46" stroke-width="2" d="${[635,690,745].map(x=>`M${x-27},132 C${x-27},62 ${x+27},62 ${x+27},132 Z`).join(' ')}"/>`;
+  s+=hitLine('sulci','M662,74 L662,140 M717,74 L717,140',C.sul,7)+`</g><circle cx="690" cy="100" r="78" fill="none" stroke="#fff" stroke-width="3" pointer-events="none"/>`;
+  return s;
+}
+function infView(){
+  const flip='matrix(1,0,0,-1,0,460)';
+  let s=`<path d="${HEMI}" fill="${C.gm}" class="part" data-id="frontal" tabindex="0" role="button" aria-label="Frontal lobe"/><path d="${HEMI}" transform="${flip}" fill="${C.gm}" class="part" data-id="frontal" tabindex="0" role="button" aria-label="Frontal lobe"/>`;
+  s+=`<path class="part" data-id="temporal" tabindex="0" role="button" aria-label="Temporal lobe" fill="${C.gm3}" d="M300,92 C380,78 470,95 505,150 C470,170 400,172 330,160 C300,140 292,112 300,92 Z M300,368 C380,382 470,365 505,310 C470,290 400,288 330,300 C300,320 292,348 300,368 Z"/>`;
+  s+=sul(['M110,140 C150,128 190,150 230,140','M100,190 C140,182 180,196 220,186','M110,320 C150,332 190,310 230,320','M100,270 C140,278 180,264 220,274']);
+  s+=part('cerebellum','M500,118 C560,104 640,130 650,180 C630,200 580,204 540,200 C515,180 500,150 500,118 Z M500,342 C560,356 640,330 650,280 C630,260 580,256 540,260 C515,280 500,310 500,342 Z',`fill="${C.cb}"`);
+  s+=part('olf','M44,190 C42,174 62,168 92,172 C112,176 116,192 104,200 C88,208 48,204 44,190 Z M44,270 C42,286 62,292 92,288 C112,284 116,268 104,260 C88,252 48,256 44,270 Z',`fill="${C.nerve}"`);
+  s+=`<path d="M108,190 C140,196 160,204 190,210 M108,270 C140,264 160,256 190,250" stroke="${C.nerve}" stroke-width="7" fill="none" pointer-events="none"/>`;
+  s+=hitLine('optic_nerve','M196,168 L258,222 M196,292 L258,238',C.nerve,15);
+  s+=part('chiasm','M252,214 C262,222 272,222 282,214 L290,222 C284,230 284,230 290,238 L282,246 C272,238 262,238 252,246 L244,238 C250,230 250,230 244,222 Z',`fill="#f2d2ae" stroke="#b9875f" stroke-width="2"`);
+  s+=`<path d="M286,218 L330,190 M286,242 L330,270" stroke="${C.nerve}" stroke-width="12" fill="none" pointer-events="none"/>`;
+  s+=part('midbrain','M380,190 L432,200 L432,260 L380,270 C392,250 392,210 380,190 Z',`fill="${C.stem}" stroke="#a87650" stroke-width="2"`);
+  s+=part('pons','M432,178 C470,170 505,184 510,200 L510,260 C505,276 470,290 432,282 C440,250 440,210 432,178 Z',`fill="#dfb388" stroke="#a87650" stroke-width="2"`);
+  s+=part('medulla','M510,200 L620,212 L620,248 L510,260 Z',`fill="${C.stem}" stroke="#a87650" stroke-width="2"`);
+  s+=part('spinal_cord','M620,212 L790,216 L790,244 L620,248 Z',`fill="${C.stem}"`);
+  s+=part('infund','M300,224 L336,224 L336,236 L300,236 Z',`fill="#d7a37a"`);
+  s+=part('pituitary','M334,230 C334,212 352,206 368,208 C386,212 392,222 392,230 C392,240 386,250 368,252 C352,254 334,248 334,230 Z',`fill="#e2b48c" stroke="#a87650" stroke-width="2"`);
+  return s;
+}
+const MID_OUT='M335,255 C330,160 380,85 470,66 C580,44 700,72 748,150 C778,200 772,262 742,300 C720,326 680,336 640,330 C600,324 560,306 520,300 C470,292 420,286 390,280 C360,276 340,270 335,255 Z';
+function arbor(){let s='',seed=7;const r=()=>(seed=seed*16807%2147483647)/2147483647;
+  const tips=[[200,170],[180,205],[170,245],[178,285],[205,312],[240,160],[275,165],[300,190],[315,230],[300,268]];
+  tips.forEach(([x,y])=>{const mx=262+(x-262)*.5+(r()-.5)*14,my=280+(y-280)*.5+(r()-.5)*14;s+=`M290,300 Q${mx.toFixed(0)},${my.toFixed(0)} ${x},${y} `;
+    for(let k=0;k<2;k++){const t=.55+r()*.3,bx=290+(x-290)*t,by=300+(y-300)*t;s+=`M${bx.toFixed(0)},${by.toFixed(0)} l${((r()-.5)*36).toFixed(0)},${((r()-.5)*36).toFixed(0)} `}});
+  return s}
+function midView(){
+  let s=part('gray',MID_OUT,`fill="${C.gm}"`);
+  s+=sul(['M360,190 C380,150 420,120 470,105','M520,80 C580,70 650,85 700,120','M720,170 C740,200 742,240 728,270','M660,310 C620,312 590,300 560,290']);
+  s+=part('white','M385,250 C385,180 430,122 505,108 C590,92 680,118 712,180 C730,222 718,268 690,292 C660,300 620,292 580,280 C520,268 450,265 400,262 Z',`fill="${C.wm}"`);
+  s+=part('dien','M570,268 A72,50 0 1,1 426,268 A72,50 0 1,1 570,268 Z',`fill="#e7c9a6" stroke="#fff" stroke-width="2.5" stroke-dasharray="7 6"`);
+  s+=part('thal','M447,252 C447,232 470,222 495,222 C522,222 543,234 543,252 C543,272 522,282 495,282 C470,282 447,272 447,252 Z',`fill="#d9b087"`);
+  s+=part('hypo','M500,298 C500,286 520,280 538,282 C560,284 574,292 572,300 C570,310 552,316 535,315 C515,314 500,308 500,298 Z',`fill="#cd9f75"`);
+  s+=part('cc','M405,215 C400,180 440,150 520,145 C600,140 655,160 668,195 C676,218 660,238 640,240 C650,225 650,205 640,192 C620,170 580,166 520,170 C455,174 428,192 430,215 Z',`fill="#fbf1e2" stroke="#b58a62" stroke-width="2"`);
+  s+=part('vent','M438,214 C445,195 480,186 530,184 C590,182 628,193 637,214 C615,206 580,202 530,204 C490,206 458,212 438,228 Z',`fill="${C.vent}"`);
+  s+=part('pineal','M421,236 C421,229 428,226 434,227 C441,228 444,233 443,238 C442,244 436,246 430,245 C424,244 421,241 421,236 Z',`fill="#b98256" stroke="#fff" stroke-width="1.5"`);
+  s+=hitLine('optic_nerve','M586,314 L660,322',C.nerve,10);
+  s+=part('midbrain','M455,290 L470,325 C445,350 418,366 392,372 L388,304 Z',`fill="${C.stem}" stroke="#a87650" stroke-width="2"`);
+  s+=part('pons','M390,304 L300,322 L300,378 C315,402 375,404 392,372 Z',`fill="#dfb388" stroke="#a87650" stroke-width="2"`);
+  s+=part('medulla','M300,322 L170,338 L170,384 L300,378 Z',`fill="${C.stem}" stroke="#a87650" stroke-width="2"`);
+  s+=part('spinal_cord','M170,338 L20,342 L20,388 L170,384 Z',`fill="${C.stem}"`);
+  s+=part('cerebellum','M330,300 C345,250 335,195 300,170 C265,145 205,150 175,185 C150,215 152,270 178,300 C200,322 240,330 265,322 C290,316 315,312 330,300 Z',`fill="${C.cb}"`);
+  s+=`<g class="part" data-id="arbor" tabindex="0" role="button" aria-label="Arbor vitae"><path d="${arbor()}" stroke="${C.wm}" stroke-width="7" fill="none" stroke-linecap="round"/><path d="${arbor()}" stroke="transparent" stroke-width="16" fill="none"/></g>`;
+  return s;
+}
+// label anchors per view
+const L={
+ sup:{right_hemi:[290,150],left_hemi:[290,320],long_fissure:[130,226],trans_fissure:[548,108],cerebellum:[598,272],spinal_cord:[700,205]},
+ lat:{frontal:[140,185],parietal:[322,95],occipital:[455,140],temporal:[330,292],cerebellum:[540,305],sulci:[690,17],gyri:[690,198],olf:[66,330],brainstem:[640,432]},
+ inf:{olf:[60,155],optic_nerve:[196,150],chiasm:[262,200],pituitary:[384,178],infund:[318,272],midbrain:[406,300],pons:[472,312],medulla:[566,280],spinal_cord:[705,272],cerebellum:[575,100],temporal:[400,60],frontal:[160,240]},
+ mid:{cc:[540,134],vent:[540,226],dien:[468,352],pineal:[408,218],thal:[495,257],hypo:[612,304],gray:[620,60],white:[640,250],arbor:[262,135],midbrain:[440,385],pons:[345,420],medulla:[235,410],spinal_cord:[90,410],cerebellum:[200,320],optic_nerve:[680,344]}
+};
+const VIEWS={sup:['Superior (top) view','← Anterior (front)'],lat:['Lateral (side) view','← Anterior (front)'],inf:['Inferior (bottom) view','← Anterior (front)'],mid:['Cut surface (sagittal view)','Anterior (front) →']};
+// ---------- stations ----------
+const S=[
+ {id:'p1',tab:'Part 1',title:'Orientation and Dura Mater',view:'sup',dura:true,intro:'The brain is covered with three membranes called the <b>meninges</b>: the <b>dura mater</b> (outermost, toughest), the arachnoid mater (web-like), and the pia mater (innermost, delicate). First, peel off the dura mater by clicking each pale patch on the specimen.',
+  t:[['right_hemi','From above, with the front pointing left, the sheep’s right side is at the top.'],['left_hemi','The other half of the cerebrum.'],['long_fissure','The deep groove that runs front to back between the two hemispheres.'],['trans_fissure','The deep groove between the cerebrum and the cerebellum.'],['cerebellum','The “little brain” at the back, with fine folds.'],['spinal_cord','At the very back of the brain.']]},
+ {id:'p2a',tab:'Part 2A',title:'External Anatomy: Side View',view:'lat',intro:'Some very deep sulci divide each hemisphere of the cerebrum into four lobes. The lobes are best seen from the side. The circle is a zoomed-in view of the surface.',
+  t:[['frontal','The most anterior (front) lobe.'],['parietal','The most superior (top) lobe.'],['occipital','The most posterior (back) lobe of the cerebrum.'],['temporal','On the side of the cerebrum, low down.'],['cerebellum','Not part of the cerebrum. It sits behind and below it.'],['sulci','In the zoomed-in circle: the sunken grooves.'],['gyri','In the zoomed-in circle: the raised folds.']]},
+ {id:'p2b',tab:'Part 2B',title:'External Anatomy: Underside',view:'inf',intro:'Now look at the inferior (bottom) side of the brain. Here you can see the nerves and glands under the brain and the three parts of the <b>brain stem</b>, where the brain attaches to the spinal cord.',
+  t:[['olf','On the underside of each frontal lobe, at the very front.'],['optic_nerve','Two pale nerves that run toward each other from the front.'],['chiasm','The point where the two optic nerves cross, forming an X.'],['pituitary','A small round gland just behind the optic chiasm.'],['infund','The thin stalk that attaches the pituitary gland to the brain.'],['midbrain','The most proximal (closest to the cerebrum) part of the brain stem.'],['pons','The middle part of the brain stem. It forms a bump.'],['medulla','The most distal part of the brain stem, just before the spinal cord.']]},
+ {id:'p3',tab:'Part 3',title:'Internal Anatomy: Cut Surface',view:'mid',intro:'This brain has been cut down the midline with a sagittal cut. You are looking at the flat cut surface of one half.',
+  t:[['cc','A curved band of white matter above a dark space.'],['vent','The dark space below the corpus callosum.'],['dien','The “interbrain” deep below the corpus callosum (outlined with a dashed line).'],['pineal','A small gland posterior and superior on the diencephalon.'],['thal','The upper, rounder part of the diencephalon.'],['hypo','Below the thalamus.'],['gray','The darker tissue on the outside of the cerebrum.'],['white','The lighter tissue on the inside of the cerebrum.'],['arbor','The branching “tree” inside the cerebellum.'],['midbrain','The brain stem part just below the diencephalon.'],['pons','The middle part of the brain stem, with a bump on the bottom.'],['medulla','The last part of the brain stem before the spinal cord.']]},
+ {id:'p4',tab:'Part 4',title:'Rebuild the Whole Brain',view:'rebuild',intro:'In the classroom lab, each group gets half a brain. Drag the slider to bring the two halves back together and rebuild a whole brain. Watch what appears where they meet.',
+  q:[['q4a','When the halves come together, what groove forms between them, and what does it separate?'],['q4b','Name two structures that are cut in half when a brain is split down the middle. (Look back at Part 3.)'],['q4c','Name one structure that is easier to see on a half brain than on a whole brain. Explain why.']]},
+ {id:'p5',tab:'Part 5',title:'Label the Cut Surface',view:'pins',intro:'Choose the correct structure for each numbered pin, then check your labels. You can fix any that are wrong and check again.'},
+ {id:'p6',tab:'Part 6',title:'Connect Structure to Function',view:'mid',intro:'Use the specimen and what you learned to answer each question in complete sentences. You can still click structures on the specimen to reread their functions.',
+  q:[['q61','A stroke damages a patient’s left occipital lobe. Using what you learned about the optic chiasm, predict which part of the patient’s vision would be affected.'],['q62','A hard blow to the base of the skull can damage the medulla oblongata. Why is damage there more immediately life-threatening than damage to the frontal lobe?'],['q63','White matter is white because myelin is a lipid. Why does it make sense that the corpus callosum is made of white matter instead of gray matter?'],['q64','A sheep’s olfactory bulbs are much larger than a human’s, while a human’s frontal lobe is much larger than a sheep’s compared to the rest of the brain. What does this suggest about what each animal relies on to survive?'],['q65','Some patients with severe seizures have their corpus callosum surgically cut. Predict one problem that could happen when the two hemispheres can no longer communicate.'],['q66','Describe one activity from your own life that depends on your cerebellum. Explain why.']]},
+ {id:'done',tab:'Submit',title:'Submit Your Work',view:'mid'}
+];
+const PINS=[['cc',520,152],['vent',540,195],['thal',495,252],['hypo',537,299],['pineal',432,236],['midbrain',428,330],['pons',345,372],['medulla',235,360],['arbor',248,232],['spinal_cord',90,365]];
+const OPTS=['cc','vent','thal','hypo','pineal','midbrain','pons','medulla','arbor','spinal_cord','cerebellum','dien','gray','white','optic_nerve'];
+// ---------- state ----------
+const KEY='vsbd-v1';
+let st={name:'',cur:0,found:{},miss:{},dura:[],ans:{},pins:{},pinChecks:0,pinScore:null,gap:60,sel:null};
+try{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(v)st=Object.assign(st,v)}catch(e){}
+const hot=window.claude&&window.claude.hot;if(hot&&hot.data&&hot.data.cur!=null)st=Object.assign(st,hot.data);
+hot&&hot.snapshot&&hot.snapshot(()=>st);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const $=id=>document.getElementById(id);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const F=s=>st.found[s.id]||(st.found[s.id]=[]);
+function complete(i){const s=S[i];
+  if(s.t)return F(s).length===s.t.length&&(!s.dura||st.dura.length===3);
+  if(s.id==='p4')return st.gap===0&&s.q.every(([k])=>(st.ans[k]||'').trim().length>=15);
+  if(s.id==='p5')return st.pinScore===PINS.length;
+  if(s.q)return s.q.every(([k])=>(st.ans[k]||'').trim().length>=15);
+  return false}
+const unlocked=i=>i===0||S.slice(0,i).every((x,j)=>complete(j));
+function target(s){if(!s.t)return null;if(s.dura&&st.dura.length<3)return 'dura';const f=F(s);const n=s.t.find(([id])=>!f.includes(id));return n?n[0]:null}
+// ---------- render ----------
+function nav(){$('nav').innerHTML=S.map((s,i)=>`<button type="button" data-i="${i}" ${i===st.cur?'aria-current="step"':''} class="${complete(i)?'done':''}" ${unlocked(i)?'':'disabled'}>${s.tab}</button>`).join('')}
+function drawSvg(){const s=S[st.cur],svg=$('svg');let v=s.view,body='',labels=[];
+  if(v==='sup'){body=supView(0,s.dura,st.dura);labels=F(s)}
+  else if(v==='lat'){body=latView();labels=F(s)}
+  else if(v==='inf'){body=infView();labels=F(s)}
+  else if(v==='rebuild'){body=supView(st.gap,false);if(st.gap===0)labels=['long_fissure','trans_fissure','right_hemi','left_hemi']}
+  else if(v==='mid'||v==='pins'){body=midView();if(s.id==='p3')labels=F(s);if(s.id==='p6'||s.id==='done')labels=Object.keys(L.mid).filter(k=>k!=='optic_nerve')}
+  const key=v==='rebuild'?'sup':v==='pins'?'mid':v;
+  if(st.sel&&L[key][st.sel]&&!labels.includes(st.sel))labels=labels.concat(st.sel);
+  let lab=labels.filter(id=>L[key][id]).map(id=>{const[x,y]=L[key][id];return `<text class="lbl" x="${x}" y="${y}" text-anchor="middle">${nm(id)}</text>`}).join('');
+  if(v==='pins')lab=PINS.map(([id,x,y],i)=>{const ok=st.pinChecks&&st.pins[i]===id;return `<g pointer-events="none"><circle cx="${x}" cy="${y}" r="15" fill="${st.pinChecks?(ok?'#2b8a3e':'#c92a2a'):'#3d55d1'}" stroke="#fff" stroke-width="3"/><text x="${x}" y="${y+5}" text-anchor="middle" font-size="15" font-weight="700" fill="#fff" font-family="Atkinson Hyperlegible,Verdana,sans-serif">${i+1}</text></g>`}).join('');
+  svg.innerHTML=body+lab;$('viewName').textContent=VIEWS[key][0];$('orient').textContent=VIEWS[key][1];sizeLabels()}
+function sizeLabels(){const w=$('pan').clientWidth||800;$('pan').classList.toggle('small',w<520);$('svg').style.setProperty('--fs',(14*800/w).toFixed(1)+'px')}
+const ro=new ResizeObserver(sizeLabels);ro.observe($('pan'));
+let fb={cls:'',msg:''};
+function panel(){const s=S[st.cur],i=st.cur;let h=`<p class="kicker">${s.tab}</p><h2>${s.title}</h2>`;
+  if(s.intro)h+=`<p>${s.intro}</p>`;
+  if(s.t){const tg=target(s);
+    if(tg==='dura')h+=`<div class="prompt"><p class="find">Peel off the dura mater</p><p class="hint">${3-st.dura.length} patch${3-st.dura.length===1?'':'es'} left. Click each pale patch on the specimen.</p></div>`;
+    else if(tg){const hint=s.t.find(x=>x[0]===tg)[1];h+=`<div class="prompt"><p class="note" style="margin:0">Find the</p><p class="find">${nm(tg)}</p><p class="hint">${hint}</p><p class="fb ${fb.cls}">${fb.msg}</p>${fb.fn||''}</div>`}
+    else h+=`<div class="prompt"><p class="find">All structures found</p><p class="fb ok">${fb.msg||'Nice work. Click any structure to reread its function.'}</p>${fb.fn||''}</div>`;
+    h+=`<ul class="checks">${s.t.map(([id])=>`<li class="${F(s).includes(id)?'got':''}" data-show="${id}">${nm(id)}</li>`).join('')}</ul>`}
+  if(s.id==='p4')h+=`<label for="gap" style="font-weight:700;display:block;margin-top:12px">Gap between halves</label><input class="slider" type="range" id="gap" min="0" max="60" step="1" value="${st.gap}" aria-valuetext="${st.gap===0?'Halves together':'Halves apart'}"><p class="fb ${st.gap===0?'ok':''}">${st.gap===0?'Whole brain rebuilt. Find the longitudinal fissure where the halves meet.':'Slide all the way to the left to join the halves.'}</p>`;
+  if(s.id==='p5')h+=`<div class="pins">${PINS.map(([id],k)=>{const v=st.pins[k]||'',mk=st.pinChecks?(v===id?'✓':'✗'):'';return `<label for="pin${k}">${k+1}.<select id="pin${k}" data-pin="${k}"><option value="">Choose…</option>${OPTS.map(o=>`<option value="${o}" ${o===v?'selected':''}>${nm(o)}</option>`).join('')}</select><span class="mark" style="color:var(--${v===id?'ok':'bad'})">${mk}</span></label>`}).join('')}</div><div class="row"><button class="btn" type="button" id="checkPins">Check my labels</button><span class="fb ${st.pinScore===PINS.length?'ok':''}">${st.pinScore==null?'':`${st.pinScore} of ${PINS.length} correct`}</span></div>`;
+  if(s.q)h+=s.q.map(([k,q],n)=>`<div class="q"><label for="${k}">${s.id==='p4'?String.fromCharCode(97+n)+'.':n+1+'.'} ${q}</label><textarea id="${k}" data-ans="${k}">${esc(st.ans[k]||'')}</textarea></div>`).join('');
+  if(s.id==='p6'&&st.sel)h+=`<div class="prompt"><p class="find">${nm(st.sel)}</p><p class="hint">${P[st.sel][1]}</p></div>`;
+  if(s.id==='done'){const ready=S.slice(0,-1).every((x,j)=>complete(j));
+    h+=ready?`<p>You finished every part. Turn in your work by emailing your <b>save code</b> to Mr. Celeste.</p>`:`<p class="fb bad">Some parts are not finished yet. Go back to any part without a check mark. You can still send your code to save your progress.</p>`;
+    h+=`<h3 style="margin:18px 0 4px">How to send your work to Mr. Celeste</h3><ol class="steps">
+<li>Make sure your name is typed in the <b>Your name</b> box at the top of the page.</li>
+<li>Click <b>Copy my save code</b> below.</li>
+<li>Open your school email and start a <b>new message</b> to <b>Mr. Celeste</b> (use the school email address).</li>
+<li>Subject: <b>Sheep Brain Dissection – ${esc(st.name||'your name')}</b></li>
+<li>Click in the body of the email and paste the code (Ctrl+V, or ⌘+V on a Mac). Paste the whole code, from <b>BRAIN-</b> to the last character.</li>
+<li>Click <b>Send</b>. Mr. Celeste will load your code to see your answers.</li></ol>
+<textarea class="code" id="doneCode" readonly aria-label="Your save code" style="margin-top:12px">Making your code…</textarea>
+<div class="row"><button class="btn" type="button" id="cpDone" disabled>Copy my save code</button><a class="btn ghost mail" id="mailDraft" href="mailto:">Open an email draft</a><span class="fb" id="copied" role="status"></span></div>
+<p class="note">The email draft button only works if your computer has an email app set up. If nothing opens, follow the steps above in your school email instead. Keep a copy of your code: you can paste it into “Save or load your work with a code” at the top to keep working later.</p>
+<h3 style="margin:18px 0 4px">Your work</h3><div class="summary" id="sum" tabindex="0">${esc(summary())}</div>`}
+  const nxt=i<S.length-1;
+  if(nxt)h+=`<div class="row"><button class="btn" type="button" id="next" ${complete(i)?'':'disabled'}>Next: ${S[i+1].tab} →</button>${complete(i)?'':'<span class="note">Finish this part to unlock the next one.</span>'}</div>`;
+  $('panel').innerHTML=h}
+function render(){nav();drawSvg();panel();save();fillDone()}
+function summary(){const lines=[`Virtual Sheep Brain Dissection`,`Name: ${st.name||'(no name entered)'}`,`Date: ${new Date().toLocaleDateString()}`,''];
+  S.slice(0,4).forEach(s=>lines.push(`${s.tab} ${s.title}: ${complete(S.indexOf(s))?'complete':'not finished'} (${F(s).length}/${s.t.length} found, ${st.miss[s.id]||0} wrong clicks)`));
+  lines.push(`Part 5 Labels: ${st.pinScore==null?'not checked':st.pinScore+'/'+PINS.length+' correct'} after ${st.pinChecks} check${st.pinChecks===1?'':'s'}`,'');
+  [S[4],S[6]].forEach(s=>{lines.push(`${s.tab}: ${s.title}`);s.q.forEach(([k,q],n)=>lines.push(`${s.id==='p4'?String.fromCharCode(97+n):n+1}. ${q}`,`Answer: ${(st.ans[k]||'').trim()||'(blank)'}`,''))});
+  return lines.join('\n')}
+// ---------- save codes ----------
+const DEF=()=>({name:'',cur:0,found:{},miss:{},dura:[],ans:{},pins:{},pinChecks:0,pinScore:null,gap:60,sel:null});
+const b64e=b=>{let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const b64d=t=>{t=t.replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';const s=atob(t);return Uint8Array.from(s,c=>c.charCodeAt(0))};
+const pipe=async(b,cs)=>new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(cs)).arrayBuffer());
+async function makeCode(){const d=Object.assign({},st,{sel:null}),raw=new TextEncoder().encode(JSON.stringify(d));
+  if(window.CompressionStream){try{return 'BRAIN-Z'+b64e(await pipe(raw,new CompressionStream('deflate-raw')))}catch(e){}}
+  return 'BRAIN-J'+b64e(raw)}
+async function readCode(code){const m=String(code||'').replace(/\s+/g,'').match(/^BRAIN-([ZJ])([A-Za-z0-9_-]+)$/);if(!m)throw new Error('format');
+  let b=b64d(m[2]);if(m[1]==='Z')b=await pipe(b,new DecompressionStream('deflate-raw'));
+  const d=JSON.parse(new TextDecoder().decode(b));if(!d||typeof d!=='object'||typeof d.found!=='object')throw new Error('data');
+  const n=DEF(),str=v=>typeof v==='string'?v:'';
+  n.name=str(d.name);n.gap=Math.max(0,Math.min(60,+d.gap||0));n.pinChecks=+d.pinChecks||0;n.pinScore=d.pinScore==null?null:+d.pinScore;
+  n.dura=Array.isArray(d.dura)?d.dura.map(Number).filter(x=>x>=0&&x<3):[];
+  S.forEach(s=>{if(s.t&&Array.isArray(d.found[s.id]))n.found[s.id]=d.found[s.id].filter(id=>s.t.some(t=>t[0]===id));if(d.miss&&d.miss[s.id])n.miss[s.id]=+d.miss[s.id]||0});
+  S.forEach(s=>(s.q||[]).forEach(([k])=>{if(d.ans&&typeof d.ans[k]==='string')n.ans[k]=d.ans[k]}));
+  PINS.forEach((x,k)=>{const v=d.pins&&d.pins[k];if(OPTS.includes(v))n.pins[k]=v});
+  return n}
+function copyText(t,ta,msg){const sel=()=>{if(ta){ta.focus();ta.select()}};
+  try{navigator.clipboard.writeText(t).then(()=>msg('Copied!'),()=>{sel();msg('Press Ctrl+C (or ⌘+C) to copy the highlighted code.')})}catch(e){sel();msg('Press Ctrl+C (or ⌘+C) to copy the highlighted code.')}}
+let doneCode='';
+async function fillDone(){const box=$('doneCode');if(!box)return;const c=await makeCode();if(!$('doneCode'))return;doneCode=c;$('doneCode').value=c;$('cpDone').disabled=false;
+  const subj=`Sheep Brain Dissection - ${st.name||'Student'}`,body=`Hi Mr. Celeste,\n\nHere is my Virtual Sheep Brain Dissection save code:\n\n${c}\n\nThank you,\n${st.name||''}`;
+  let href=`mailto:?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}`;
+  if(href.length>1900)href=`mailto:?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent('Hi Mr. Celeste,\n\nHere is my save code:\n\n(paste your code here)\n')}`;
+  $('mailDraft').href=href}
+// ---------- events ----------
+function flash(el,cls){const g=el.closest('[data-id],[data-dura]');if(!g)return;g.classList.remove('flash-ok','flash-bad');void g.getBBox();g.classList.add(cls)}
+function clickPart(el){const s=S[st.cur];
+  if(el.dataset.dura!=null){if(!st.dura.includes(+el.dataset.dura))st.dura.push(+el.dataset.dura);fb={cls:'ok',msg:st.dura.length===3?'Dura mater removed. Now find each structure.':'Peeled.'};render();return}
+  const id=el.dataset.id;if(!id)return;
+  if(s.t){const tg=target(s);
+    if(tg==='dura'){fb={};st.sel=null;render();return}
+    if(tg&&id===tg){F(s).push(id);st.sel=null;fb={cls:'ok',msg:`Yes! That’s the ${nm(id).toLowerCase()}.`,fn:`<p class="fn"><b>${nm(id)}:</b> ${P[id][1]}</p>`};render();flash($('svg').querySelector(`[data-id="${id}"]`),'flash-ok');return}
+    if(tg){st.miss[s.id]=(st.miss[s.id]||0)+1;st.sel=id;fb={cls:'bad',msg:`That’s the ${nm(id).toLowerCase()}. Try again.`};render();flash($('svg').querySelector(`[data-id="${id}"]`),'flash-bad');return}
+    st.sel=id;fb={cls:'ok',msg:'',fn:`<p class="fn"><b>${nm(id)}:</b> ${P[id][1]}</p>`};render();return}
+  if(s.id!=='p5'){st.sel=id;render()}}
+$('svg').addEventListener('click',e=>{const el=e.target.closest('.part');if(el)clickPart(el)});
+$('svg').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.closest('.part')){e.preventDefault();clickPart(e.target.closest('.part'))}});
+$('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;st.cur=+b.dataset.i;st.sel=null;fb={};render();window.scrollTo({top:0,behavior:'smooth'})});
+$('panel').addEventListener('click',e=>{
+  if(e.target.id==='next'){st.cur++;st.sel=null;fb={};render();window.scrollTo({top:0,behavior:'smooth'})}
+  if(e.target.id==='checkPins'){st.pinChecks++;st.pinScore=PINS.filter(([id],k)=>st.pins[k]===id).length;render()}
+  if(e.target.id==='cpDone'&&doneCode)copyText(doneCode,$('doneCode'),m=>{$('copied').textContent=m==='Copied!'?'Copied. Now paste it into your email to Mr. Celeste.':m});
+  const li=e.target.closest('li.got');if(li){st.sel=li.dataset.show;fb={cls:'ok',msg:'',fn:`<p class="fn"><b>${nm(st.sel)}:</b> ${P[st.sel][1]}</p>`};drawSvg();panel()}});
+$('panel').addEventListener('input',e=>{const t=e.target;
+  if(t.dataset.ans){st.ans[t.dataset.ans]=t.value;save();const was=$('next')&&$('next').disabled;if($('next')){$('next').disabled=!complete(st.cur)}nav();return}
+  if(t.id==='gap'){st.gap=+t.value;drawSvg();save();const p=t.nextElementSibling;p.className='fb '+(st.gap===0?'ok':'');p.textContent=st.gap===0?'Whole brain rebuilt. Find the longitudinal fissure where the halves meet.':'Slide all the way to the left to join the halves.';if($('next'))$('next').disabled=!complete(st.cur);nav()}});
+$('panel').addEventListener('change',e=>{const t=e.target;if(t.dataset.pin!=null){st.pins[t.dataset.pin]=t.value;save()}});
+$('name').value=st.name;$('name').addEventListener('input',e=>{st.name=e.target.value;save();if(S[st.cur].id==='done')fillDone()});
+$('mkCode').addEventListener('click',async()=>{const c=await makeCode();$('codeOut').value=c;$('cpCode').disabled=false;$('mkMsg').className='fb ok';$('mkMsg').textContent='Code ready. Copy it and keep it somewhere safe.'});
+$('cpCode').addEventListener('click',()=>{const c=$('codeOut').value;if(c)copyText(c,$('codeOut'),m=>{$('mkMsg').textContent=m})});
+let armed=false;$('codeIn').addEventListener('input',()=>{armed=false;$('ldMsg').textContent=''});
+$('ldCode').addEventListener('click',async()=>{const m=$('ldMsg');let n;
+  try{n=await readCode($('codeIn').value)}catch(e){m.className='fb bad';m.textContent='That code didn’t work. Check that you pasted the whole code, starting with BRAIN-.';return}
+  const has=Object.values(st.found).some(a=>a.length)||Object.values(st.ans).some(a=>a.trim());
+  if(has&&!armed){armed=true;m.className='fb bad';m.textContent='This replaces the work on this device. Click Load again to confirm.';return}
+  armed=false;st=n;let i=S.length-1;while(i>0&&!unlocked(i))i--;st.cur=i;fb={};$('name').value=st.name;render();
+  m.className='fb ok';m.textContent=`Loaded ${st.name?st.name+'’s':'the'} work.`;window.scrollTo({top:0,behavior:'smooth'})});
+if(!unlocked(st.cur))st.cur=0;
+render();
+}
+</script>
+
+</body>
+</html>
